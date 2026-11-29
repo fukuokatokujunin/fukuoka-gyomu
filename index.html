@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261129170817">
+<meta name="build" content="20261129183717">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -99,6 +99,7 @@
   .sdc.off { background:#fff; color:var(--sub); border-color:var(--line); text-decoration:line-through; }
   .sdc.xt { background:transparent; color:#7cc4ea; border:1px dotted #7cc4ea; font-weight:400; }
   .sdc.xt.on { background:#039be5; color:#fff; border:2px dotted #01579b; padding:0 2px; font-weight:500; }
+  .sdc.wk1 { background:#7986cb; border-color:#7986cb; cursor:default; } .sdc.wkm { background:#616161; border-color:#616161; cursor:default; } /* 3ヶ月先カレンダー入力（2026-11-29） */
   .sdn { cursor:pointer; } .sdn small { color:var(--sub) !important; }
   .sdinfo { font-size:10px; line-height:1.3; color:var(--warn); margin-top:2px; word-break:break-all; }
   .sdlg i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:3px; }
@@ -1158,6 +1159,7 @@
         <button class="atab" data-tab="req" onclick="adminTab('req')">希望確認</button>
         <button class="atab" data-tab="actual" onclick="adminTab('actual')">実績確認</button>
         <button class="atab" data-tab="saido" onclick="adminTab('saido')">お済度枠</button>
+        <button class="atab" data-tab="waku" onclick="adminTab('waku')">3ヶ月先入力</button>
         <button class="atab" data-tab="info" onclick="adminTab('info')">お知らせ</button>
         <button class="atab" data-tab="etc" onclick="adminTab('etc')">QR・設定</button>
       </div>
@@ -1262,6 +1264,29 @@
             <span style="display:block;margin-top:4px">枠を押すと外す／戻す。日付を押すとその日をまとめて。点線の空き枠を押すと追加できます。<br>
               オレンジの文字は「住職」を含む予定です。</span></span>
           <div class="rqcal" id="sdCal"></div>
+        </div>
+      </div>
+
+      <!-- 3ヶ月先カレンダー入力（2026-11-29 Waku.gs）：まだ枠が入っていない最初の月に「①」「お参り」を作る。反映前に簡易カレンダーで確認 -->
+      <div id="at-waku" class="hidden">
+        <div class="card">
+          <strong>3ヶ月先カレンダー入力</strong>
+          <span class="sub" style="display:block;margin:4px 0 8px">fukuokatokujunin のカレンダーで、まだ「①」が入っていない最初の月に枠を作ります。<br>
+            ・①：10時〜16時の1時間枠（12時は土曜だけ）<br>
+            ・お参り：日曜の12時、第1日曜〜最終日曜の間の水曜12時と、日曜・水曜以外の9時<br>
+            ・1/1〜1/3は作りません。何度押しても二重にはなりません</span>
+          <div class="sdsum" id="wkSum"></div>
+          <button id="btnWaku" onclick="wakuCreate()">Googleカレンダーに反映</button>
+          <div class="sdlast" id="wkLast"></div>
+        </div>
+        <div class="card">
+          <strong>入力予定の確認</strong>
+          <span class="sub sdlg" style="display:block;margin:4px 0 8px">
+            <span class="lg"><i style="background:#7986cb"></i>①</span>
+            <span class="lg"><i style="background:#616161"></i>お参り</span>
+            <span class="lg"><i style="background:#eef0f2"></i>登録済み（作らない）</span>
+            <span style="display:block;margin-top:4px">オレンジの文字は、その日にすでにある予定です。</span></span>
+          <div class="rqcal" id="wkCal"></div>
         </div>
       </div>
 
@@ -4554,9 +4579,10 @@ function showRes(title, list) {
 // 管理画面のタブ（開いていたタブは端末に記憶）
 function adminTab(t) {
   document.querySelectorAll('.atab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['shift', 'req', 'actual', 'saido', 'info', 'etc'].forEach(x => $('at-' + x).classList.toggle('hidden', x !== t));
+  ['shift', 'req', 'actual', 'saido', 'waku', 'info', 'etc'].forEach(x => $('at-' + x).classList.toggle('hidden', x !== t));
   if (t === 'etc') { loadPwList(); loadMenuOrd(); }
   if (t === 'saido') loadSaido();
+  if (t === 'waku') loadWaku();
   if (t === 'actual') loadRevert();
   try { localStorage.setItem('adminTab', t); } catch (e) {}
 }
@@ -4784,6 +4810,48 @@ async function saidoCreate() {
         ? `\n${l.limited ? 'Googleカレンダーの制限（短時間に作れる予定の数）' : '時間'}のため ${l.left}枠が残っています。${l.cont}分後に自動で続きを作成します（この画面を閉じてもかまいません）。`
         : `\n${l.left}枠が残っています。しばらくしてからもう一度「反映」を押してください。`));
   } finally { busy(false); drawSaido(); }
+}
+
+/* ---- 3ヶ月先カレンダー入力（2026-11-29 Waku.gs）：まだ枠が入っていない最初の月の「①」「お参り」をプレビューしてから反映 ---- */
+let wkPlan = null;
+const wkLabel = ym => { const [y, m] = ym.split('-').map(Number); return `${y}年${m}月`; };
+async function loadWaku() {
+  $('wkSum').textContent = '読み込み中…'; $('wkCal').innerHTML = ''; $('btnWaku').disabled = true;
+  try { wkPlan = await call('adminWakuPlan', {}); drawWaku(); }
+  catch (e) { $('wkSum').textContent = '読み込めませんでした'; }
+}
+function drawWaku() {
+  const p = wkPlan; if (!p) return;
+  let h = '月火水木金土日'.split('').map((w, i) => `<div class="rqw${i === 6 ? ' sun' : i === 5 ? ' sat' : ''}">${w}</div>`).join('');
+  h += '<div class="rqd blank"></div>'.repeat((p.days[0].w + 6) % 7);
+  p.days.forEach(d => {
+    const chips = d.slots.map(s => {
+      const name = s.k === 'ichi' ? '①' : 'お参り';
+      return s.st === 'exists' ? `<span class="sdc ex" title="${sdEsc(s.title)}">${sdT(s.t)} 済</span>`
+        : `<span class="sdc ${s.k === 'ichi' ? 'wk1' : 'wkm'}">${sdT(s.t)} ${name}</span>`;
+    }).join('');
+    const info = d.events.map(t => `<div class="sdinfo">${sdEsc(t)}</div>`).join('');
+    h += `<div class="rqd${d.events.length ? ' ev' : ''}"><div class="rqn${d.w === 0 ? ' sun' : d.w === 6 ? ' sat' : ''}">${d.d}` +
+      `${d.note ? `<small>${d.note}</small>` : ''}</div>${info}${chips}</div>`;
+  });
+  $('wkCal').innerHTML = h;
+  $('wkSum').textContent = `${wkLabel(p.ym)}：新しく作る ${p.nNew}枠${p.nExists ? `／登録済み ${p.nExists}枠` : ''}`;
+  $('btnWaku').textContent = p.nNew ? `${wkLabel(p.ym)}に反映（${p.nNew}枠）` : '新しく作る枠はありません';
+  $('btnWaku').disabled = !p.nNew;
+  const l = p.last;
+  $('wkLast').textContent = !l ? '' : `前回：${l.at}（${l.by}）${wkLabel(l.ym)}分 ${l.made}枠を作成` +
+    (l.left ? `・残り ${l.left}枠（しばらくしてからもう一度押してください）` : '');
+}
+async function wakuCreate() {
+  const p = wkPlan; if (!p || !p.nNew) return;
+  if (!await ask(`${wkLabel(p.ym)}に ${p.nNew}枠を作成しますか？`)) return;
+  busy(true);
+  try {
+    wkPlan = await call('adminWakuCreate', { ym: p.ym });
+    const l = wkPlan.last || {};
+    notice('カレンダーに入力しました', `${wkLabel(p.ym)}分 ${l.made || 0}枠を作成しました。` +
+      (l.left ? `\n${l.left}枠が残っています。しばらくしてからもう一度押してください。` : ''));
+  } finally { busy(false); drawWaku(); }
 }
 
 // 希望確認タブ：提出状況と日ごとの希望（見るだけ）

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261129162017">
+<meta name="build" content="20261129164610">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -4040,15 +4040,15 @@ function openHoEdit(h) {
 async function removeHo(h) {
   const short = h.text.length > 40 ? h.text.slice(0, 40) + '…' : h.text;
   if (h.sent) { // 送った人は、自分の画面だけ消すか、相手の分も消すかを選ぶ（2026-11-29 ユーザー指定）
-    const n = await choose('この引き継ぎを削除します。どちらにしますか？\n\n・自分の画面だけ消す＝宛先の人の一覧には残ります（まだ確認していない人には届いたままです）\n・相手の分も消す＝宛先の人全員の一覧から消えます。まだ確認していない人の申し送りからも消えます\n\nどちらも7日間は「消した引き継ぎ」から戻せます',
+    const n = await choose('どちらを消しますか？\n（7日間は戻せます）',
       ['自分の画面だけ消す', '相手の分も消す', 'やめる']);
     if (n === 2) return;
     const label = n === 0 ? '自分の画面だけ消す' : '相手の分も消す';
-    if (!await ask(`本当に${label}にしますか？\n\nはい＝消す\nいいえ＝消さない`, `あなたの選択：${label}\n引き継ぎ：${short}`)) return;
+    if (!await ask(`本当に${n === 0 ? '自分の画面だけ' : '相手の分も'}消しますか？`, `あなたの選択：${label}\n引き継ぎ：${short}`)) return;
     busy(true);
     try {
       render(await call('removeHandover', { id: h.id, scope: n === 0 ? 'mine' : 'all' }));
-      show(n === 0 ? '自分の一覧から消しました（宛先の人の一覧には残ります。「消した引き継ぎ」から戻せます）' : '引き継ぎを削除しました（相手の一覧からも消えました）');
+      show(n === 0 ? '自分の画面から消しました' : '相手の分も消しました');
       refreshHoRemoved();
     } finally { busy(false); }
     return;

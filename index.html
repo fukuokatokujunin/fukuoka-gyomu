@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261129164610">
+<meta name="build" content="20261129170817">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -802,7 +802,7 @@
         <div class="callegend"><button data-f="all" onclick="scFilt('all')">すべて</button><button class="an" data-f="an" onclick="scFilt('an')">寺内スケジュール</button><button class="tk" data-f="tk" onclick="scFilt('tk')">個別業務</button></div>
         <div id="calBody"></div>
         <div id="calDay" class="hidden"></div>
-        <p class="sub calnote">寺内スケジュールは3か月先までの予定を表示しています。開始日のある予定は開始日から期日まで帯で表示します。月表示で入りきらない分は「+数字」になります（日付を押すと全部出ます。「個別業務」「寺内スケジュール」を押すと片方だけを全部表示します）。「選択」で一覧のその項目へ移動します</p>
+        <p class="sub calnote">寺内スケジュールは3か月先まで表示。「+数字」は日付を押すと全部出ます</p>
       </div>
       <!-- 業務追加・引き継ぎ事項（2026-11-18 勤務中の枠の下・予定カレンダーの上へ移した）。2026-11-21 予定カレンダーの下へ -->      <details class="card foldbox hidden" id="addBox">
         <summary>業務追加</summary>
@@ -870,10 +870,10 @@
       <div class="overlay hidden" id="jaBox">
         <div class="modal" style="max-height:90vh;overflow-y:auto">
           <strong>寺内スケジュールに追加</strong>
-          <p class="sub" style="margin:4px 0 6px">みんなの打刻画面の寺内スケジュールに出ます。表示は期限の3か月前から（2週間より先は折りたたみ。発注・締切・予約などは1か月より先なら★）</p>
+          <p class="sub" style="margin:4px 0 6px">みんなの寺内スケジュールに出ます（期限の3か月前から）</p>
           <label for="jaText" class="tklabel">内容</label>
           <textarea id="jaText" rows="3" maxlength="200"></textarea>
-          <label for="jaStart" class="tklabel"><span class="ico-start"></span>開始日 <small class="sub">（なくても可。初回期限の1か月前まで。入れると開始日から期限まで一覧の上の方に出ます。繰り返す時は毎回、期限の同じ日数前から）</small></label>
+          <label for="jaStart" class="tklabel"><span class="ico-start"></span>開始日 <small class="sub">（なくても可。初回期限の1か月前まで）</small></label>
           <input type="date" id="jaStart" class="tkdate">
           <label for="jaDate" class="tklabel"><span class="ico-due"></span>初回期限 <small class="sub">（必須）</small></label>
           <input type="date" id="jaDate" class="tkdate" onchange="jaRepHint(); startRange('jaStart', this.value)">
@@ -922,7 +922,7 @@
         <div class="modal" style="max-height:90vh;overflow-y:auto">
           <strong id="tbTitle">着手しますか？</strong>
           <div class="sub" id="tbWho" style="margin:4px 0 0"></div>
-          <p class="sub" style="margin:4px 0 6px">寺内スケジュールは「進行中」になります。同じ内容をあなたの個別業務にも入れるかを選んでください（入れる時は内容と期日を確かめてください）。</p>
+          <p class="sub" style="margin:4px 0 6px">寺内スケジュールは「進行中」になります。自分の個別業務にも入れますか？</p>
           <label for="tbText" class="tklabel">内容</label>
           <textarea id="tbText" rows="3"></textarea>
           <label for="tbDate" class="tklabel"><span class="ico-due"></span>期日（個別業務）</label>
@@ -935,7 +935,7 @@
       <div class="overlay hidden" id="taBox">
         <div class="modal" style="max-height:90vh;overflow-y:auto">
           <strong>寺内スケジュールへ移す</strong>
-          <p class="sub" style="margin:4px 0 6px">みんなで進める寺内スケジュールに移します。あなたの個別業務からは消え、全員の画面に出ます（期限の3か月前から）。</p>
+          <p class="sub" style="margin:4px 0 6px">寺内スケジュールに移します（自分の個別業務からは消えます）。</p>
           <p class="sub hidden" id="taOthers" style="margin:0 0 6px;color:#b45309"></p>
           <label for="taText" class="tklabel">内容</label>
           <textarea id="taText" rows="3"></textarea>
@@ -1182,11 +1182,11 @@
           <details class="help">
             <summary>各手順の説明</summary>
             <dl>
-              <dt>① シフト案を作る</dt><dd>各人の基本公休曜日を公休にし、提出された希望（休み・代わりの出勤）で上書きして、下の表にシフト案を作ります。希望が出ていない人は基本公休曜日だけで組みます。</dd>
+              <dt>① シフト案を作る</dt><dd>基本公休曜日と提出された希望で、下の表にシフト案を作ります。</dd>
               <dt>② 案を確認・修正する</dt><dd>「確定前確認事項」と下の表を見て、直したいマスをタップします。</dd>
-              <dt>③ シフトを確定する</dt><dd>ハーモス取込用のCSVファイルを作成し、休み／有休／パート出勤日をGoogleカレンダーに登録します。</dd>
-              <dt id="unapproveNote">確定を取り消す</dt><dd>Googleカレンダーに登録した予定を削除し、シフトを「案（未確定）」に戻します。※すでにハーモスにCSVを取り込んでいる場合、ハーモス側の内容は元に戻りません。</dd>
-              <dt>④ ハーモスに取り込む</dt><dd>押すと確定シフトのExcelとハーモス取込用CSVがダウンロードされ、Macでは作業フォルダ（業務管理システム）の「確定シフト」「ハーモス取込CSV」フォルダに自動で移されます。続いてターミナルが開いてClaudeが自動でChromeからハーモスに取り込みます（ハーモスのログイン画面が出たらログインし、Claudeに確認されたら答えます）。Claudeが起動しない時は、コピーされた依頼文を Claude Code に貼り付けます。取込完了のメールが届いたら⑤で確認します。※ハーモスはシステムから直接シフトを登録できないため、CSVで取り込みます（手作業で取り込んでもかまいません）。</dd>
+              <dt>③ シフトを確定する</dt><dd>ハーモス取込用CSVを作り、休み・有休・パート出勤日をGoogleカレンダーに登録します。</dd>
+              <dt id="unapproveNote">確定を取り消す</dt><dd>カレンダーの予定を消し、「案（未確定）」に戻します。※ハーモスに取り込み済みの内容は戻りません。</dd>
+              <dt>④ ハーモスに取り込む</dt><dd>確定シフトのExcelと取込用CSVをダウンロードし、Claudeがハーモスに取り込みます（ログイン画面が出たらログイン）。Claudeが起動しない時は、コピーされた依頼文を Claude Code に貼り付けます。完了のメールが届いたら⑤で確認します。</dd>
               <dt>⑤ 取り込み結果を確認する</dt><dd>確定シフトとハーモス上のシフトを1日ずつ照らし合わせ、食い違う日を一覧表示します。</dd>
             </dl>
           </details>
@@ -1209,7 +1209,7 @@
       <div id="at-req" class="hidden">
         <div class="card">
           <strong>シフト希望の提出内容（確認用）</strong> <button class="ghost rqreload" onclick="loadAdmin()">更新</button>
-          <span class="sub">いま提出されている希望をそのまま表示します。ここでは変更できません（シフトへの反映は「シフト作成」の①で行います）。</span>
+          <span class="sub">提出された希望です（ここでは変更できません。反映は①で）。</span>
           <ul class="rqlist" id="rqList"></ul>
         </div>
         <div class="card">
@@ -1226,15 +1226,15 @@
         <div class="card">
           <strong>勤務の実績を確認する（月の途中・月末）</strong>
           <button onclick="reconcile()">実績確認（予定と実績の差異）</button>
-          <span class="sub">シフトの予定と、ハーモスの実際の打刻を昨日分まで照らし合わせ、「出勤予定なのに打刻なし」「休み予定なのに打刻あり」の日を一覧表示します。シフトは自動では直しません。</span>
+          <span class="sub">シフトと昨日までの打刻を照らし合わせ、違う日を一覧にします（シフトは直しません）。</span>
         </div>
         <!-- 打刻・チェックの取り消し（2026-11-11 Revert.gs）：誤操作を人ごとに今日の分だけ戻す -->
         <div class="card">
           <strong>今日の打刻・チェックを戻す（誤操作の取り消し）</strong> <button class="ghost rqreload" onclick="loadRevert()">更新</button>
           <span class="sub">間違えて押した操作を、人ごとに今日の分だけ元に戻します。<br>
-            ・<b>退勤打刻を取消</b>：勤務中に戻します（ハーモスへ送った退勤は消えないので、もう一度退勤した後にハーモスの退勤時刻を確認してください）<br>
+            ・<b>退勤打刻を取消</b>：勤務中に戻します（ハーモスの退勤は消えないので、退勤し直した後に確認）<br>
             ・<b>チェックを戻す</b>：退勤前チェックをすべて未チェックに戻します<br>
-            ・<b>確認をもう一度出す</b>：起動時の確認（朝の確認・期日が近い個別業務）と打刻のお知らせを、次に画面を開いた時にもう一度出します</span>
+            ・<b>確認をもう一度出す</b>：朝の確認と打刻のお知らせを、次に開いた時にもう一度出します</span>
           <div id="revList"></div>
         </div>
       </div>
@@ -1246,7 +1246,7 @@
           <span class="sub" style="display:block;margin:4px 0 8px">fukuokatokujunin のカレンダーに、1枠45分・ピーコック・タイトル「★」の枠を作ります。<br>
             ・日〜水：9:15／10:00／11:00／12:00／13:00／14:00／15:00　・土：12:00〜15:00　・木金：なし<br>
             ・第1日曜・最終日曜は 11:00／12:00／13:00 を入れません<br>
-            ・毎月15日の朝に翌月分を自動で作成します。同じ時刻に★の予定（予約済みを含む）があれば作らないので、何度押しても二重になりません</span>
+            ・毎月15日の朝に翌月分を自動で作成（二重にはなりません）</span>
           <select id="sdYm" onchange="loadSaido()"></select>
           <div class="sdsum" id="sdSum"></div>
           <button id="btnSaido" onclick="saidoCreate()">Googleカレンダーに反映</button>
@@ -1259,9 +1259,8 @@
             <span class="lg"><i style="background:#eef0f2"></i>登録済み（作らない）</span>
             <span class="lg"><i style="border:1px solid var(--line)"></i><s>外す枠</s></span>
             <span class="lg"><i style="border:1px dotted #7cc4ea"></i>空き枠（押すと追加）</span>
-            <span style="display:block;margin-top:4px">枠を押すと、その枠だけ外せます（もう一度押すと戻ります）。日付を押すと、その日の枠をまとめて外す／戻すことができます。<br>
-              点線の空き枠（木金・第1／最終日曜の11〜13時など、決まりで入らない時刻）を押すと、例外的にその枠を追加できます。<br>
-              日付の下のオレンジの文字は、カレンダーの「住職」を含む予定です。</span></span>
+            <span style="display:block;margin-top:4px">枠を押すと外す／戻す。日付を押すとその日をまとめて。点線の空き枠を押すと追加できます。<br>
+              オレンジの文字は「住職」を含む予定です。</span></span>
           <div class="rqcal" id="sdCal"></div>
         </div>
       </div>
@@ -1279,7 +1278,7 @@
       <div id="at-etc" class="hidden">
         <div class="card">
           <strong>テスト通知</strong>
-          <span class="sub">通知をオンにした全員の端末（スマホ・PC）へテストの通知を送ります。「通知オフ」の人は、その人の端末で打刻画面の「通知をオンにする」を押してもらってください。</span>
+          <span class="sub">通知をオンにした全員の端末へテスト通知を送ります。</span>
           <button class="sec" onclick="testNotify()">テスト通知を送る</button>
         </div>
         <div class="card">
@@ -1290,14 +1289,14 @@
         </div>
         <div class="card">
           <strong>メニューの並び・表示</strong>
-          <span class="sub">右上の三本線（≡）を押すと出るメニューの順番と、出すかどうかです。「▲」「▼」で上下に動かします。「表示」を押すと「非表示」になり、メニューから消えます（もう一度押すと「表示」に戻ります）。決めたら「この並びで保存」を押してください。全員のメニューがこの通りになります（ほかの人は、画面を開き直した時から）。</span>
+          <span class="sub">三本線（≡）メニューの順番と表示です。「▲」「▼」で動かし、「表示」を押すと非表示に。保存すると全員のメニューに反映されます。</span>
           <div id="menuOrd"></div>
           <button class="sec" onclick="saveMenuOrd(false)">この並びで保存</button>
           <button class="ghost" onclick="saveMenuOrd(true)">元に戻す（元の並び・全部表示）</button>
         </div>
         <div class="card">
           <strong>パスワードの初期化（緊急用）</strong>
-          <span class="sub">パスワードを忘れて、メールでも再設定できない人のパスワードを消します。本人は次にログインする時に、新しいパスワードを決めて入力します（その人のログイン中の端末も、ログインし直しになります）。</span>
+          <span class="sub">メールで再設定できない人のパスワードを消します。本人は次のログインで新しいパスワードを決めます。</span>
           <div id="pwList"></div>
         </div>
         <div class="card">
@@ -2231,7 +2230,7 @@ function edWhoIds() {
 function openEdit(a) {
   edCur = a; edKind = 'annual';
   $('edDateWrap').classList.remove('hidden'); $('edEveryWrap').classList.add('hidden');
-  $('edNote').textContent = '古くなった書き方を、今に合った表現に直します。全員の画面と、来年以降の予定もこの内容になります。';
+  $('edNote').textContent = '全員の画面と、来年以降の予定もこの内容になります。';
   edSetDate(a.date);
   $('edDateNote').textContent = a.cycle ? `期日を変えると、この日から数え直します（今回だけずらす時は「延長」）`
     : '期日を変えると、来年以降もこの日が基準になります（今回だけずらす時は「延長」）';
@@ -2276,7 +2275,7 @@ async function saveEdit() {
   const nameOf = id => String(id) === String(auth.id) ? '自分' : ((me.taskPeople || []).find(p => Number(p.id) === Number(id)) || {}).name || '';
   const before = [Number(auth.id)].concat((a.mateIds || []).map(Number));
   const added = ids ? ids.filter(x => !before.includes(x)).map(nameOf) : [], dropped = ids ? before.filter(x => !ids.includes(x)).map(nameOf) : [];
-  if (dropped.length && !await ask(`${nbs(dropped)} を担当から外しますか？（外した人の個別業務から消えます。7日間は「削除済み」から戻せます）`)) return;
+  if (dropped.length && !await ask(`${nbs(dropped)} を担当から外しますか？（7日間は戻せます）`)) return;
   if (edKind === 'task' && a.daily) { // 日常業務：内容と間隔（2026-11-18）。間隔を変えたら次の回を前回完了した日から数え直す
     const ev = everyOf('ed');
     if (!ev) { alert('間隔は1〜365の数を入れてください'); return; }
@@ -2286,7 +2285,7 @@ async function saveEdit() {
     const due = evChanged && a.lastDone ? everyNext(ev.rule, a.lastDone) : a.due;
     drawTasks(sortTasks(me.tasks.map(x => x.id === a.id ? Object.assign({}, x, { text, due, rule: ev.rule, ruleLabel: ruleLabel(ev.rule), repeat: true }) : x)));
     saveLater('tasks', 'editTask', Object.assign({ id: a.id, text }, evChanged ? { every: { n: ev.n, u: ev.u } } : {}));
-    show(`${[text !== a.text && '内容', evChanged && '間隔'].filter(Boolean).join('・')}を直しました（全員の画面に反映されます）`);
+    show(`${[text !== a.text && '内容', evChanged && '間隔'].filter(Boolean).join('・')}を直しました`);
     return;
   }
   $('edBox').classList.add('hidden');
@@ -2492,7 +2491,7 @@ async function savePr() {
   } finally { busy(false); }
 }
 async function delPr(procId) {
-  if (!await ask('この手順を消しますか？（写真もいっしょに消えます。全員の画面から消えます）')) return;
+  if (!await ask('この手順を消しますか？（写真も消えます）')) return;
   busy(true);
   try {
     await saveQueue;
@@ -2560,7 +2559,7 @@ function closeMorning() {
 }
 async function removeAnnual(a) {
   const st = (a.starters || []).length ? `\n（着手した ${nbs(a.starters.map(p => p.name))} の個別業務からも消えます）` : '';
-  if (!await ask(`「${a.text.slice(0, 40)}」を今後表示しないようにしますか？（7日間は「削除済み」から戻せます）` + st)) return;
+  if (!await ask(`「${a.text.slice(0, 40)}」を今後表示しないようにしますか？（7日間は戻せます）` + st)) return;
   drawAnnual(me.annual.filter(x => x.event || x.id !== a.id)); // 返事を待たずに一覧から外す（保存は裏で）
   // この予定から足した自分の個別業務も外す（サーバーは全員分を削除。2026-11-04）
   if (showTasks() && (me.tasks || []).some(t => t.annualId === a.id)) drawTasks(me.tasks.filter(t => t.annualId !== a.id));
@@ -3380,7 +3379,7 @@ async function doneTask(t, cb) {
   }
   // 繰り返しでない個別業務：これからも繰り返すか聞く（はい＝次回の期日と周期を選ぶ。2026-11-06）。寺内スケジュールから追加した分は寺内の方で繰り返すので聞かない
   if (t.from !== '寺内スケジュール' && !String(t.id).startsWith('tmp-')) {
-    const rp = await ask(`この${tw(t)}を繰り返しますか？\n\nはい＝次回の期日と繰り返し方を選ぶ\nいいえ＝繰り返さずにこのまま完了`, sum, 'やめる（完了にしない）');
+    const rp = await ask(`この${tw(t)}を繰り返しますか？\n\nはい＝次回の期日を選ぶ\nいいえ＝このまま完了`, sum, 'やめる（完了にしない）');
     if (rp === null) { cb.checked = false; return; } // やめる＝完了にしない（2026-11-17）
     if (rp) { openTk(t, cb, true); return; }
   } else if (!await finalOk('')) { cb.checked = false; return; }
@@ -3441,7 +3440,7 @@ function nextByRule(rule, after) {
 async function removeTask(t) {
   if (String(t.id).startsWith('tmp-')) { show('保存が終わってから操作してください', true); return; }
   const mates = (t.mates || []).length ? `\n（同じ依頼の ${nbs(t.mates)} の分も削除されます）` : '';
-  if (!await ask(`${t.repeat ? 'この繰り返しの' + tw(t) : 'この' + tw(t)}を削除しますか？（7日間は「削除済み」から戻せます）` + (t.daily ? '\n（日常業務は全員の画面から消えます）' : '') + mates)) return;
+  if (!await ask(`${t.repeat ? 'この繰り返しの' + tw(t) : 'この' + tw(t)}を削除しますか？（7日間は戻せます）` + (t.daily ? '\n（日常業務は全員の画面から消えます）' : '') + mates)) return;
   // 二重確認（2026-11-17）：最終確認の形（はい／いいえが左右逆。勢いで同じ場所を押すと「いいえ」＝削除しない）
   if (!await ask('本当に削除しますか？\n\nはい＝削除する\nいいえ＝削除しない',
     `あなたの選択：削除する\n${tw(t)}：${t.text.length > 40 ? t.text.slice(0, 40) + '…' : t.text}` + ((t.mates || []).length ? `\n同じ依頼の ${nbs(t.mates)} の分も削除されます` : ''))) return;
@@ -3484,7 +3483,7 @@ function doneRepeat(end) {
   saveLater('tasks', 'doneTask', { id: t.id, next: end || $('tkDate').value, kind, due: t.due || '', repeat: !!conv && !end, all: !!all });
   if (end) { show(conv ? '個別業務を完了しました' : '完了しました（今後は繰り返しません）'); return; }
   const [, m, d] = next.split('-').map(Number);
-  show(`完了しました。次回期日は ${m}/${d}（${ruleLabel(rule)}）。次からは完了するだけで期日が入ります`);
+  show(`完了しました。次回期日は ${m}/${d}（${ruleLabel(rule)}）です`);
 }
 
 /* 個別業務 → 寺内スケジュール（2026-11-03）：内容・初回期限・繰り返し・区分を確かめて移す */
@@ -3567,7 +3566,7 @@ async function doRequest() {
     $('rqBox').classList.add('hidden');
     drawTasks(sortTasks((me.tasks || []).concat([{ id: 'tmp-' + q.rid, text: q.text, due: today, start: '', from: me.name, repeat: true, rule: ev.rule, ruleLabel: ruleLabel(ev.rule),
       multi: false, mates: [], isNew: false, images: [], daily: true, lastDone: '' }])));
-    show('日常業務を登録しています…（そのまま操作を続けられます）');
+    show('日常業務を登録しています…');
     saveLater('tasks', 'requestTask', q, { retry: true, pick: r => r.tasks,
       ok: r => show(`日常業務に追加しました：「${q.text.slice(0, 30)}」 🔁${r.ruleLabel}`),
       fail: e => { show(`日常業務を登録できませんでした：${e.message}`, true); openRequestAgain(true); } });
@@ -3591,7 +3590,7 @@ async function doRequest() {
     drawTasks(sortTasks((me.tasks || []).concat([{ id: 'tmp-' + p.rid, text: p.text, due, start: p.start && p.start < due ? p.start : '', from: me.name, repeat: !!rule, rule, ruleLabel: rule ? ruleLabel(rule) : '',
       multi: p.ids.length > 1, mates: [], isNew: false, images: [], daily, lastDone: '' }])));
   }
-  show(`${w}を登録しています…（そのまま操作を続けられます）`);
+  show(`${w}を登録しています…`);
   saveLater('tasks', 'requestTask', p, { retry: true, pick: r => r.tasks,
     ok: r => {
       const [, m, d] = (r.due || '').split('-').map(Number);
@@ -3651,7 +3650,7 @@ async function doJinaiAdd() {
   const d = rule && !ruleMatch(rule, new Date(p.date + 'T00:00:00')) ? nextByRule(rule, p.date) : p.date, left = daysLeft(d);
   drawAnnual((me.annual || []).concat([{ id: 'tmp-' + p.rid, date: d, key: d, left, start: p.start && p.start < d ? p.start : '', kind: p.kind, text: p.text, early: false, moved: false,
     cycle: rule ? ruleLabel(rule) : '', rule, once: cycle === 'none', starters: [], notes: [], later: [] }]));
-  show('寺内スケジュールに登録しています…（そのまま操作を続けられます）');
+  show('寺内スケジュールに登録しています…');
   saveLater('annual', 'addAnnualApp', p, { retry: true, pick: r => r.annual,
     ok: r => show('寺内スケジュールに追加しました' + (r.msg ? '：' + r.msg.replace(/\n/g, ' ') : '')),
     fail: e => { show(`寺内スケジュールに登録できませんでした：${e.message}`, true); $('jaBox').classList.remove('hidden'); } });
@@ -3664,7 +3663,7 @@ async function askRemoveDups(q, label) {
   try { await saveQueue; dups = await call('annualDups', q); } catch (e) { return false; } finally { busy(false); }
   if (!dups.length) return false;
   const dates = dups.slice(0, 8).map(d => d.date).join('、') + (dups.length > 8 ? ' ほか' : '');
-  return ask(`同じ内容の予定が、ほかに${dups.length}件あります（${dates}）。\n繰り返し（${label}）で足りるので、以降不要にしますか？\n\nはい＝以降不要にする（7日間は「削除済み」から戻せます）\nいいえ＝残す`);
+  return ask(`同じ内容の予定が、ほかに${dups.length}件あります（${dates}）。\n繰り返し（${label}）があるので、以降不要にしますか？（7日間は戻せます）`);
 }
 /** dup＝周期にした時、同じ内容のほかの日付の予定のことも書く */
 function repHint(v, date, keepRule, el, dup) {
@@ -3807,10 +3806,10 @@ document.addEventListener('visibilitychange', alarmCheck);
 
 async function ack(id, cb) {
   // 確認した後、自分の一覧から消すかは受けた人が選ぶ（2026-11-21 ユーザー指定）。消すのは自分の画面だけ（送った人・ほかの人の一覧には残る）
-  const hide = (await choose('確認しました。\n\nこの引き継ぎを、自分の「引き継ぎ事項」の一覧に残しますか？消しますか？\n（消すのは自分の画面だけです。送った人やほかの宛先の人の一覧には残ります。\n残した場合も、あとで「自分の画面から消す」で消せます。消した分は「消した引き継ぎ」から7日間戻せます）',
+  const hide = (await choose('確認しました。自分の画面から消しますか？\n（相手の一覧には残ります。7日間は戻せます）',
     ['自分の画面から消す', '残す'])) === 0 && await hoHideSure(((me.hoList || []).find(x => x.mine === id) || (me.handovers || []).find(x => String(x.id) === String(id)) || {}).text || '（引き継ぎ）'); // 消す時は「本当に消しますか？」をもう一度（2026-11-24 ユーザー指定）。いいえなら残して確認だけ
   busy(true);
-  try { render(await call('ackHandover', { id, hide })); show(hide ? '確認しました（自分の一覧から消しました。「消した引き継ぎ」から戻せます）' : '確認しました'); if (hide) refreshHoRemoved(); } // 2026-11-18 個別業務へ移すのは廃止（引き継ぎ事項の一覧に残る）
+  try { render(await call('ackHandover', { id, hide })); show(hide ? '確認しました（自分の画面から消しました）' : '確認しました'); if (hide) refreshHoRemoved(); } // 2026-11-18 個別業務へ移すのは廃止（引き継ぎ事項の一覧に残る）
   catch (e) { if (cb) cb.checked = false; }
   finally { busy(false); }
 }
@@ -3836,7 +3835,7 @@ function drawHoRemoved(list) {
     if (a.kind !== 'hide' && a.by) w.appendChild(pn('（' + a.by + '）'));
     const b = document.createElement('button'); b.className = 'pp st'; b.textContent = '戻す';
     b.onclick = async () => {
-      if (!await ask(a.kind === 'del' ? 'この引き継ぎを元に戻しますか？（送った人・宛先の人の一覧に戻ります）' : 'この引き継ぎを、自分の一覧に戻しますか？')) return;
+      if (!await ask(a.kind === 'del' ? 'この引き継ぎを元に戻しますか？' : 'この引き継ぎを、自分の一覧に戻しますか？')) return;
       busy(true);
       try { await saveQueue; const r = await call('restoreHandover', { id: a.id, kind: a.kind }); render(r); drawHoRemoved(r.removed || []); show('元に戻しました'); }
       catch (e) {}
@@ -3855,10 +3854,10 @@ function hoHideSure(text) {
   return ask('本当に自分の画面から消しますか？\n\nはい＝消す\nいいえ＝残す', text ? 'あなたの選択：自分の画面から消す\n引き継ぎ：' + (text.length > 40 ? text.slice(0, 40) + '…' : text) : '');
 }
 async function hideHo(h) {
-  if (!await ask('この引き継ぎを、自分の画面から消しますか？\n（送った人やほかの宛先の人の一覧には残ります。7日間は「消した引き継ぎ」から戻せます）')) return;
+  if (!await ask('この引き継ぎを自分の画面から消しますか？（7日間は戻せます）')) return;
   if (!await hoHideSure(h.text)) return;
   busy(true);
-  try { render(await call('hideHandover', { id: h.hide })); show('自分の一覧から消しました（ほかの人の一覧には残ります。「消した引き継ぎ」から戻せます）'); refreshHoRemoved(); }
+  try { render(await call('hideHandover', { id: h.hide })); show('自分の画面から消しました'); refreshHoRemoved(); }
   catch (e) {}
   finally { busy(false); }
 }
@@ -3971,7 +3970,7 @@ async function clockOut() {
   // 申し送りは打刻画面で「確認した」（＝個別業務へ移す）にチェックしてから退勤
   const left = me.handovers;
   if (left.length) {
-    alert(`未確認の申し送りが ${left.length}件 あります。\n画面上部の申し送りで「確認した」にチェックしてください。`);
+    alert(`未確認の申し送りが ${left.length}件 あります。\n「確認した」にチェックしてください。`);
     mobShow($('handBox'));
     $('handBox').scrollIntoView({ behavior: 'smooth' });
     return;
@@ -4020,7 +4019,7 @@ function drawHoList(list) {
     st.textContent = h.done.length ? `確認済み：${h.done.join('・')}` + (h.left ? `（未確認 ${h.left}人）` : h.done.length > 1 ? '（全員確認済み）' : '') : 'まだ確認した人はいません';
     const btns = document.createElement('div'); btns.className = 'sub';
     if (h.mine) { const b = document.createElement('button'); b.className = 'pp st'; b.textContent = '確認した'; b.onclick = () => ack(h.mine); btns.appendChild(b); }
-    if (h.hide) { const b = document.createElement('button'); b.className = 'pp nt'; b.textContent = '自分の画面から消す'; b.title = '自分の一覧からだけ消します（ほかの人の一覧には残ります）'; b.onclick = () => hideHo(h); btns.appendChild(b); } // 自分あてで確認済み（2026-11-21）
+    if (h.hide) { const b = document.createElement('button'); b.className = 'pp nt'; b.textContent = '自分の画面から消す'; b.title = '相手の一覧には残ります'; b.onclick = () => hideHo(h); btns.appendChild(b); } // 自分あてで確認済み（2026-11-21）
     btns.appendChild(noteButton(h.notes, () => openTaskNotes(h.id, 'ho'))); // 対応の進捗（送った人・宛先の人が書ける。2026-11-25 ユーザー指定）
     const eb = document.createElement('button'); eb.className = 'pp nt'; eb.textContent = '編集'; eb.onclick = () => openHoEdit(h); btns.appendChild(eb);
     body.append(txt, thumbs(h.images), meta, st, btns);
@@ -4053,7 +4052,7 @@ async function removeHo(h) {
     } finally { busy(false); }
     return;
   }
-  if (!await ask('この引き継ぎを削除しますか？\n（送った人・宛先の人全員の一覧から消えます。まだ確認していない人の申し送りからも消えます。7日間は「消した引き継ぎ」から戻せます）')) return;
+  if (!await ask('この引き継ぎを削除しますか？\n（全員の一覧と申し送りから消えます。7日間は戻せます）')) return;
   if (!await ask('本当に削除しますか？\n\nはい＝削除する\nいいえ＝削除しない', `あなたの選択：削除する\n引き継ぎ：${short}`)) return;
   busy(true);
   try { render(await call('removeHandover', { id: h.id })); show('引き継ぎを削除しました'); refreshHoRemoved(); }

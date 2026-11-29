@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261129185708">
+<meta name="build" content="20261129190621">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -4623,7 +4623,11 @@ async function manualDone() {
 }
 async function reconcile() {
   busy(true);
-  try { showRes(`${mlabel(ov.ym)} 実績確認（予定と実績の差異・昨日まで）`, await call('adminReconcile', { ym: ov.ym })); } finally { busy(false); }
+  try {
+    const r = await call('adminReconcile', { ym: ov.ym });
+    if (r.src === 'none') { show(`${mlabel(ov.ym)}のシフトは、このシステムにもハーモスにもありません`); return; }
+    showRes(`${mlabel(ov.ym)} 実績確認（${r.src === 'hrmos' ? 'ハーモスのシフトと比較' : '予定と実績の差異'}・昨日まで）`, r.list);
+  } finally { busy(false); }
 }
 function cell(empId, date) {
   const e = ov.emps.find(x => x.id === empId);

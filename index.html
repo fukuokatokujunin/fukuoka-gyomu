@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261125132447">
+<meta name="build" content="20261129162017">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -3832,11 +3832,11 @@ function drawHoRemoved(list) {
     const m = document.createElement('div'); m.className = 'sub';
     m.append(a.date + '　', pn(a.from + 'より'), ' → ', pn(a.to));
     const w = document.createElement('div'); w.className = 'sub';
-    w.textContent = a.at + (a.kind === 'hide' ? ' 自分の画面から消した' : ' 削除');
+    w.textContent = a.at + (a.kind === 'del' ? ' 削除' : ' 自分の画面から消した'); // shide＝送った人が自分の画面だけから消した（2026-11-29）
     if (a.kind !== 'hide' && a.by) w.appendChild(pn('（' + a.by + '）'));
     const b = document.createElement('button'); b.className = 'pp st'; b.textContent = '戻す';
     b.onclick = async () => {
-      if (!await ask(a.kind === 'hide' ? 'この引き継ぎを、自分の一覧に戻しますか？' : 'この引き継ぎを元に戻しますか？（送った人・宛先の人の一覧に戻ります）')) return;
+      if (!await ask(a.kind === 'del' ? 'この引き継ぎを元に戻しますか？（送った人・宛先の人の一覧に戻ります）' : 'この引き継ぎを、自分の一覧に戻しますか？')) return;
       busy(true);
       try { await saveQueue; const r = await call('restoreHandover', { id: a.id, kind: a.kind }); render(r); drawHoRemoved(r.removed || []); show('元に戻しました'); }
       catch (e) {}
@@ -4038,8 +4038,23 @@ function openHoEdit(h) {
   $('edBox').classList.remove('hidden');
 }
 async function removeHo(h) {
+  const short = h.text.length > 40 ? h.text.slice(0, 40) + '…' : h.text;
+  if (h.sent) { // 送った人は、自分の画面だけ消すか、相手の分も消すかを選ぶ（2026-11-29 ユーザー指定）
+    const n = await choose('この引き継ぎを削除します。どちらにしますか？\n\n・自分の画面だけ消す＝宛先の人の一覧には残ります（まだ確認していない人には届いたままです）\n・相手の分も消す＝宛先の人全員の一覧から消えます。まだ確認していない人の申し送りからも消えます\n\nどちらも7日間は「消した引き継ぎ」から戻せます',
+      ['自分の画面だけ消す', '相手の分も消す', 'やめる']);
+    if (n === 2) return;
+    const label = n === 0 ? '自分の画面だけ消す' : '相手の分も消す';
+    if (!await ask(`本当に${label}にしますか？\n\nはい＝消す\nいいえ＝消さない`, `あなたの選択：${label}\n引き継ぎ：${short}`)) return;
+    busy(true);
+    try {
+      render(await call('removeHandover', { id: h.id, scope: n === 0 ? 'mine' : 'all' }));
+      show(n === 0 ? '自分の一覧から消しました（宛先の人の一覧には残ります。「消した引き継ぎ」から戻せます）' : '引き継ぎを削除しました（相手の一覧からも消えました）');
+      refreshHoRemoved();
+    } finally { busy(false); }
+    return;
+  }
   if (!await ask('この引き継ぎを削除しますか？\n（送った人・宛先の人全員の一覧から消えます。まだ確認していない人の申し送りからも消えます。7日間は「消した引き継ぎ」から戻せます）')) return;
-  if (!await ask('本当に削除しますか？\n\nはい＝削除する\nいいえ＝削除しない', `あなたの選択：削除する\n引き継ぎ：${h.text.length > 40 ? h.text.slice(0, 40) + '…' : h.text}`)) return;
+  if (!await ask('本当に削除しますか？\n\nはい＝削除する\nいいえ＝削除しない', `あなたの選択：削除する\n引き継ぎ：${short}`)) return;
   busy(true);
   try { render(await call('removeHandover', { id: h.id })); show('引き継ぎを削除しました'); refreshHoRemoved(); }
   finally { busy(false); }

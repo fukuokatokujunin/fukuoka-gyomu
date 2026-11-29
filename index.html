@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261129183717">
+<meta name="build" content="20261129185708">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -1278,6 +1278,7 @@
           <div class="sdsum" id="wkSum"></div>
           <button id="btnWaku" onclick="wakuCreate()">Googleカレンダーに反映</button>
           <div class="sdlast" id="wkLast"></div>
+          <button class="sec hidden" id="btnWakuUndo" onclick="wakuUndo()" style="margin-top:8px">直前の入力を取り消す</button>
         </div>
         <div class="card">
           <strong>入力予定の確認</strong>
@@ -4839,8 +4840,20 @@ function drawWaku() {
   $('btnWaku').textContent = p.nNew ? `${wkLabel(p.ym)}に反映（${p.nNew}枠）` : '新しく作る枠はありません';
   $('btnWaku').disabled = !p.nNew;
   const l = p.last;
-  $('wkLast').textContent = !l ? '' : `前回：${l.at}（${l.by}）${wkLabel(l.ym)}分 ${l.made}枠を作成` +
-    (l.left ? `・残り ${l.left}枠（しばらくしてからもう一度押してください）` : '');
+  $('wkLast').textContent = !l ? '' : l.undone ? `前回：${l.at}（${l.by}）${wkLabel(l.ym)}分 ${l.removed}枠を取り消し`
+    : `前回：${l.at}（${l.by}）${wkLabel(l.ym)}分 ${l.made}枠を作成` + (l.left ? `・残り ${l.left}枠（しばらくしてからもう一度押してください）` : '');
+  const canUndo = !!(l && !l.undone && l.ids && l.ids.length);
+  $('btnWakuUndo').classList.toggle('hidden', !canUndo);
+  if (canUndo) $('btnWakuUndo').textContent = `直前の入力を取り消す（${wkLabel(l.ym)}・${l.total}枠）`;
+}
+async function wakuUndo() {
+  const l = wkPlan && wkPlan.last; if (!l || !l.ids) return;
+  if (!await ask(`${wkLabel(l.ym)}に入れた ${l.total}枠を取り消しますか？\n予約などで書き換えた枠があれば取り消しません。`)) return;
+  busy(true);
+  try {
+    wkPlan = await call('adminWakuUndo', {});
+    notice('取り消しました', `${wkLabel(l.ym)}分 ${wkPlan.last.removed}枠を消しました。`);
+  } finally { busy(false); drawWaku(); }
 }
 async function wakuCreate() {
   const p = wkPlan; if (!p || !p.nNew) return;

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261129190621">
+<meta name="build" content="20261130104237">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -2047,7 +2047,7 @@ function drawAnnual(list) {
   mobBar();
   $('annual').innerHTML = list.length ? '' : '<p class="sub">直近の予定はありません</p>';
   const near = [], far = [], today = ymd(new Date());
-  periodFirst(list, today).forEach(a => { // 開始日から期限までの分を上へ（2026-11-11）
+  annualOrder(list, today).forEach(a => { // 期日が来た分→期間中→そのほか（2026-11-30。個別業務とそろえる）
     const row = document.createElement('div'); // 行全体は反応させない（□・ボタンだけ。Ver1.2）
     row.className = 'titem' + (a.early ? ' early' : '') + (a.event ? ' evt' : '') + (!a.event && a.left <= 0 ? ' alert' : '');
     if (a.event) {
@@ -3240,10 +3240,11 @@ const sortTasks = list => sortBy(list, t => t.due || '9999');
 /* 開始日（2026-11-11）：開始日を入れた個別業務・寺内スケジュールは、開始日から期日（期限）までの間は一覧の上の方へ（折りたたみにも入れない）。
    色（黄・赤）・知らせはこれまでどおり期日で決まる */
 const inPeriod = (start, due, today) => !!start && !!due && start <= today && today <= due;
-function periodFirst(list, today) {
-  const a = [], b = [];
-  list.forEach(x => (inPeriod(x.start, x.due || x.date, today) ? a : b).push(x));
-  return a.concat(b);
+/* 寺内スケジュールの並び（2026-11-30 ユーザー指定。個別業務の taskOrder とそろえる）：
+   ①期日が来た分（過ぎた分・今日が期日。行事は除く）②開始日を過ぎて期日前（期間中）③そのほか。それぞれの中は日付順のまま */
+function annualOrder(list, today) {
+  const rank = a => !a.event && a.left <= 0 ? 0 : inPeriod(a.start, a.date, today) ? 1 : 2;
+  return list.map((a, i) => [a, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(x => x[0]);
 }
 const mdOf = s => { const [, m, d] = String(s).split('-').map(Number); return `${m}/${d}`; };
 /** 一覧の「開始 ○/○」（期間中なら「〜期間中」）。色は付けない */

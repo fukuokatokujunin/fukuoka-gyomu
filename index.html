@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261130104237">
+<meta name="build" content="20261130122632">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -1274,6 +1274,7 @@
           <span class="sub" style="display:block;margin:4px 0 8px">fukuokatokujunin のカレンダーで、まだ「①」が入っていない最初の月に枠を作ります。<br>
             ・①：10時〜16時の1時間枠（12時は土曜だけ）<br>
             ・お参り：日曜の12時、第1日曜〜最終日曜の間の水曜12時と、日曜・水曜以外の9時<br>
+            ・寺内会：第3日曜の16時　・会議：毎週火曜の14時<br>
             ・1/1〜1/3は作りません。何度押しても二重にはなりません</span>
           <div class="sdsum" id="wkSum"></div>
           <button id="btnWaku" onclick="wakuCreate()">Googleカレンダーに反映</button>
@@ -1284,7 +1285,7 @@
           <strong>入力予定の確認</strong>
           <span class="sub sdlg" style="display:block;margin:4px 0 8px">
             <span class="lg"><i style="background:#7986cb"></i>①</span>
-            <span class="lg"><i style="background:#616161"></i>お参り</span>
+            <span class="lg"><i style="background:#616161"></i>お参り・寺内会・会議</span>
             <span class="lg"><i style="background:#eef0f2"></i>登録済み（作らない）</span>
             <span style="display:block;margin-top:4px">オレンジの文字は、その日にすでにある予定です。</span></span>
           <div class="rqcal" id="wkCal"></div>
@@ -4832,7 +4833,7 @@ function drawWaku() {
   h += '<div class="rqd blank"></div>'.repeat((p.days[0].w + 6) % 7);
   p.days.forEach(d => {
     const chips = d.slots.map(s => {
-      const name = s.k === 'ichi' ? '①' : 'お参り';
+      const name = { ichi: '①', terai: '寺内会', kaigi: '会議' }[s.k] || 'お参り';
       return s.st === 'exists' ? `<span class="sdc ex" title="${sdEsc(s.title)}">${sdT(s.t)} 済</span>`
         : `<span class="sdc ${s.k === 'ichi' ? 'wk1' : 'wkm'}">${sdT(s.t)} ${name}</span>`;
     }).join('');

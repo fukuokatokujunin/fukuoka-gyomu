@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261130151518">
+<meta name="build" content="20261130155147">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -656,6 +656,23 @@
     body.envPrinting > *:not(#envSheet) { display:none !important; }
     body.envPrinting #envSheet { display:block; position:absolute; left:0; top:0; margin:0; }
   }
+  /* 全体検索（2026-11-30）：TOPの上に窓を1つ。結果は下の枠に一覧で出し、押すとその項目へ移動 */
+  .srch { display:flex; align-items:stretch; background:var(--ink); padding:4px; margin-bottom:22px; }
+  .srch input { flex:1; min-width:0; margin:0; padding:10px 12px; border:0; border-radius:0; background:#fff; font-size:16px; letter-spacing:.04em; -webkit-appearance:none; appearance:none; }
+  .srch input:focus { border:0; outline:none; }
+  .srch input::-webkit-search-cancel-button { display:none; }
+  .srch button { flex:none; width:48px; margin:0; padding:0; border-radius:0; transition:none; background:transparent no-repeat center / 26px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E"); }
+  .srch button.on { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); background-size:20px; }
+  #srRes { animation:none; margin-top:-18px; padding:14px 20px 18px; }
+  #srRes .srhd { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--sub); }
+  #srRes .srgrp { display:block; margin:14px 0 0; padding-bottom:4px; border-bottom:1px solid var(--ink); font-size:12px; font-weight:500; letter-spacing:.2em; color:var(--sub); }
+  .sritem { padding:10px 2px; border-bottom:1px solid #ececec; cursor:pointer; }
+  .sritem:hover { background:#f4f4f2; }
+  .sritem .t { white-space:pre-wrap; word-break:break-word; line-height:1.6; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .sritem .sub { font-size:12px; margin-top:2px; }
+  .sritem .via { color:var(--acc); }
+  .rqd.flash { background:#fef3c7; transition:background 1s; }
+  body.mob.tabs #v-clock:not([data-tab=home]) :is(#srBar, #srRes) { display:none; } /* スマホはTOPのタブだけ */
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
@@ -759,6 +776,7 @@
         <div id="annual"></div>
       </aside>
      <div>
+      <div class="srch" id="srBar"><input type="search" id="srIn" placeholder="予定・業務・引き継ぎを検索" enterkeyhint="search" autocomplete="off" aria-label="全体を検索"><button type="button" id="srBtn" aria-label="検索"></button></div><div class="card hidden" id="srRes"></div><!-- 全体検索（2026-11-30） -->
       <div class="notice" id="deadline"></div>
       <div id="infos"></div>
       <div class="card hidden" id="pushBox"><!-- プッシュ通知（2026-11-04 Slackの代わり） -->
@@ -1874,6 +1892,112 @@ function foldRows(box, near, far, label, key) {
   d.appendChild(sm); far.forEach(r => d.appendChild(r));
   box.appendChild(d);
 }
+/* ---- 全体検索（2026-11-30 ユーザー指定「全体をサーチ。窓は1つ」）：TOPの上の窓1つで、
+   寺内スケジュール・個別業務（依頼した分も）・日常業務・引き継ぎ事項を、本文・名前・進捗・手順までまとめて探す。
+   完了済み・削除済み・消した引き継ぎ（7日間）も探す（入力を始めた時に読み込む。1分は読み直さない）。
+   空白で区切ると「かつ」。ひらがな・カタカナ、全角・半角、大文字・小文字は区別しない。
+   結果を押すとその項目へ移動（スマホは入っているタブを開く。折りたたみ・完了済みなどの一覧も開く） ---- */
+const srNorm = s => String(s || '').replace(/⁠/g, '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const srMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+const srNames = l => (l || []).map(p => typeof p === 'string' ? p : (p && p.name) || '').join(' ');
+const SR_GROUPS = ['寺内スケジュール', '個別業務', '依頼した個別業務', '日常業務', '引き継ぎ事項', '完了済み・削除済み（7日間）'];
+let srMore = null, srAt = 0, srWho = null, srBusy = false;
+async function srLoad() {
+  if (srBusy || !auth || (srWho === auth.id && Date.now() - srAt < 60000)) return;
+  srBusy = true;
+  const acts = ['annualDone', 'annualRemoved', 'hoRemoved'].concat(showTasks() ? ['doneTasks', 'removedTasks', 'requestedTasks'] : []);
+  try {
+    const got = await Promise.all(acts.map(a => rawCall(a, auth).catch(() => null)));
+    srMore = {}; acts.forEach((a, i) => { srMore[a] = Array.isArray(got[i]) ? got[i] : []; });
+    srWho = auth.id; srAt = Date.now();
+  } finally { srBusy = false; }
+  if ($('srIn').value.trim()) srDraw();
+}
+function srRows() {
+  const L = [], M = srMore || {};
+  const add = (grp, x, words, sub, go) => L.push({ grp, text: x.text || '', sub, go,
+    k: srNorm(`${x.text || ''} ${words}`), n: srNorm([].concat(x.notes || [], x.procs || []).map(n => `${n.name || ''} ${n.text || ''}`).join(' ')) });
+  const nth = (id, i) => $(id).children[i] || null;
+  (me.annual || []).forEach(a => add('寺内スケジュール', a, srNames(a.starters), (a.event ? '行事　' : '') + '期限 ' + srMD(a.date),
+    () => a.event ? [...document.querySelectorAll('#annual .titem.evt')].find(r => r.textContent.includes(a.text)) : document.querySelector(`#annual [data-aid="${a.id}"]`)));
+  if (showTasks()) {
+    (me.tasks || []).forEach(t => add(t.daily ? '日常業務' : '個別業務', t, `${t.from || ''} ${srNames(t.mates)}`,
+      [!t.daily && t.from ? nb(t.from) + 'より' : '', t.due ? '期日 ' + srMD(t.due) : ''].filter(Boolean).join('　'), () => document.querySelector(taskSel(t.id))));
+    const reqd = M.requestedTasks || me.requested || [];
+    reqd.forEach((g, i) => add('依頼した個別業務', g, srNames(g.people),
+      [g.due ? '期日 ' + srMD(g.due) : '', (g.people || []).map(p => nb(p.name)).join('・') + 'へ'].filter(Boolean).join('　'),
+      () => { openOnly('reqdBox'); drawRequested(reqd); return nth('reqd', i); }));
+  }
+  (me.hoList || []).forEach(h => add('引き継ぎ事項', h, `${h.from || ''} ${h.to || ''}`, `${h.date || ''}　${nb(h.from)}より → ${nb(h.to)}`,
+    () => document.querySelector(`#hoList [data-hid="${h.id}"]`)));
+  const PAST = '完了済み・削除済み（7日間）';
+  const past = (list, kind, done, label) => byCat(kind, list || []).forEach((a, i) => add(PAST, a, a.by || '',
+    `${label}　${done ? (a.doneAt || '') + ' 完了' : (a.at || '') + (kind === 'annual' ? ' 以降不要' : ' 削除')}`,
+    () => { openOnly(kind + (done ? 'DoneBox' : 'RmBox')); (done ? drawDone : drawRemoved)(kind, list); return nth(kind + (done ? 'Done' : 'Rm'), i); }));
+  past(M.annualDone, 'annual', true, '寺内スケジュール');
+  past(M.annualRemoved, 'annual', false, '寺内スケジュール');
+  if (showTasks()) {
+    ['tasks', 'daily'].forEach(k => {
+      past(M.doneTasks, k, true, k === 'daily' ? '日常業務' : '個別業務');
+      past(M.removedTasks, k, false, k === 'daily' ? '日常業務' : '個別業務');
+    });
+  }
+  (M.hoRemoved || []).forEach((h, i) => add(PAST, h, `${h.from || ''} ${h.to || ''}`, `引き継ぎ事項　${h.at || ''} ${h.kind === 'del' ? '削除' : '自分の画面から消した'}`,
+    () => { $('hoRmBox').classList.remove('hidden'); syncHbtns(); drawHoRemoved(M.hoRemoved); return nth('hoRm', i); }));
+  return L;
+}
+function srDraw() {
+  const q = srNorm($('srIn').value).split(/\s+/).filter(Boolean), box = $('srRes');
+  $('srBtn').classList.toggle('on', !!q.length);
+  $('srBtn').setAttribute('aria-label', q.length ? '検索を消す' : '検索');
+  if (!q.length || !me) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const hits = srRows().filter(r => {
+    if (q.every(w => r.k.includes(w))) return true;
+    r.via = q.every(w => r.k.includes(w) || r.n.includes(w)); // 本文になく進捗・手順にある
+    return r.via;
+  });
+  box.innerHTML = '';
+  const hd = document.createElement('div'); hd.className = 'srhd';
+  const c = document.createElement('span'); c.textContent = (hits.length ? `${hits.length}件` : '見つかりません') + (srMore && srWho === auth.id ? '' : '（完了済み・削除済みを読み込み中…）');
+  const x = document.createElement('button'); x.className = 'ghost'; x.textContent = '閉じる'; x.onclick = () => box.classList.add('hidden');
+  hd.append(c, x); box.appendChild(hd);
+  SR_GROUPS.forEach(g => {
+    const list = hits.filter(r => r.grp === g);
+    if (!list.length) return;
+    const h = document.createElement('b'); h.className = 'srgrp'; h.textContent = `${g}　${list.length}件`; box.appendChild(h);
+    list.slice(0, 30).forEach(r => {
+      const d = document.createElement('div'); d.className = 'sritem'; d.tabIndex = 0; d.setAttribute('role', 'button');
+      const t = document.createElement('div'); t.className = 't'; t.textContent = r.text;
+      const s = document.createElement('div'); s.className = 'sub'; s.textContent = r.sub;
+      if (r.via) { const v = document.createElement('span'); v.className = 'via'; v.textContent = '　進捗・手順に一致'; s.appendChild(v); }
+      d.append(t, s);
+      d.onclick = () => srJump(r.go());
+      d.onkeydown = e => { if (e.key === 'Enter') srJump(r.go()); };
+      box.appendChild(d);
+    });
+    if (list.length > 30) { const m = document.createElement('p'); m.className = 'sub'; m.style.margin = '6px 0 0'; m.textContent = `ほか ${list.length - 30}件（言葉を足すと絞れます）`; box.appendChild(m); }
+  });
+  box.classList.remove('hidden');
+}
+function srJump(el) {
+  $('srRes').classList.add('hidden'); $('srIn').blur();
+  if (!el) { show('この項目は一覧から外れました（更新された可能性があります）', true); return; }
+  mobShow(el); // スマホは入っているタブを開く
+  const fold = el.closest('details'); if (fold) fold.open = true;
+  if (el.closest('.hidden')) { show('この項目は今は表示できません', true); return; }
+  setTimeout(() => {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500);
+  }, 60);
+}
+function srClear() { $('srIn').value = ''; srDraw(); }
+$('srIn').addEventListener('input', () => { srDraw(); if ($('srIn').value.trim()) srLoad(); });
+$('srIn').addEventListener('focus', () => { if ($('srIn').value.trim()) { srDraw(); srLoad(); } });
+$('srIn').addEventListener('keydown', e => {
+  if (e.key === 'Escape') srClear();
+  if (e.key === 'Enter') { e.preventDefault(); $('srIn').blur(); } // スマホのキーボードを閉じる（結果は残す）
+});
+$('srBtn').onclick = () => { if ($('srIn').value) srClear(); else $('srIn').focus(); }; // 虫めがね＝入力へ、×＝消す
 
 // お知らせ（「確認」だけ）
 function notice(title, msg) {

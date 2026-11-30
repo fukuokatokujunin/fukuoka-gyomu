@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261130125635">
+<meta name="build" content="20261130151518">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -2072,7 +2072,10 @@ function drawAnnual(list) {
     meta.appendChild(b);
     if (a.cycle) { const cy = document.createElement('div'); cy.className = 'rule rep'; cy.textContent = a.cycle; meta.appendChild(cy); } // 周期の予定（2026-11-04）
     if (String(a.id).startsWith('tmp-')) { row.classList.add('pending'); meta.appendChild(pendingTag()); } // 登録中（2026-11-08）
-    if (a.moved) { const [, om, od] = a.key.split('-').map(Number); b.textContent += `　延長（本来 ${om}/${od}）`; }
+    if (a.moved) {
+      const [, om, od] = a.key.split('-').map(Number); b.textContent += `　延長（本来 ${om}/${od}）`;
+      if (a.pp) { const w = document.createElement('div'); w.className = 'rule'; w.textContent = `${nb(a.pp.by)}が ${a.pp.at} に延長`; meta.appendChild(w); } // 誰がいつ延長したか（2026-11-30）
+    }
     if (!a.event) {
       meta.appendChild(ppButton(() => openPostpone('annual', a, a.date)));
       meta.appendChild(stButton(a));
@@ -2946,6 +2949,8 @@ async function addInfo() {
 }
 
 /* 期日の延長（個別業務・寺内スケジュール共通）。今回の分だけ */
+/** 日時の表示（サーバーの stampAt_ と同じ形 M/d（曜） HH:mm） */
+function stampAt(d) { return `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}） ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 function ppButton(fn) {
   const b = document.createElement('button'); b.className = 'pp'; b.textContent = '延長';
   b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); fn(); }; // 行はlabelなのでチェックが入らないように
@@ -2973,7 +2978,7 @@ function doPostpone() {
     const key = item.key || item.date, left = daysLeft(to);
     // 表示の仕方はサーバー（annualSchedule_）と同じ
     drawAnnual(sortBy(me.annual.map(a => !a.event && a.id === item.id
-      ? Object.assign({}, a, { date: to, key, left, early: annualEarly(a, left), moved: key !== to }) : a), a => a.date));
+      ? Object.assign({}, a, { date: to, key, left, early: annualEarly(a, left), moved: key !== to, pp: { by: me.name, at: stampAt(new Date()) } }) : a), a => a.date));
     saveLater('annual', 'postponeAnnual', { id: item.id, key, to });
   }
   const [, m, d] = to.split('-').map(Number);

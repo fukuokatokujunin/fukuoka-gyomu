@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261130155147">
+<meta name="build" content="20261130155736">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -656,14 +656,16 @@
     body.envPrinting > *:not(#envSheet) { display:none !important; }
     body.envPrinting #envSheet { display:block; position:absolute; left:0; top:0; margin:0; }
   }
-  /* 全体検索（2026-11-30）：TOPの上に窓を1つ。結果は下の枠に一覧で出し、押すとその項目へ移動 */
-  .srch { display:flex; align-items:stretch; background:var(--ink); padding:4px; margin-bottom:22px; }
-  .srch input { flex:1; min-width:0; margin:0; padding:10px 12px; border:0; border-radius:0; background:#fff; font-size:16px; letter-spacing:.04em; -webkit-appearance:none; appearance:none; }
+  /* 全体検索（2026-11-30）：TOPの上に窓を1つ。ほかの枠と同じ白い枠・下線の入力欄（2026-11-30 ユーザー指定で合わせた）。結果は同じ枠の中に出し、押すとその項目へ移動 */
+  .srch { padding:18px 24px; }
+  .srch .srcap { font-size:10px; font-weight:500; letter-spacing:.4em; color:var(--sub); }
+  .srch .srrow { display:flex; align-items:center; border-bottom:1px solid var(--ink); }
+  .srch input { flex:1; min-width:0; margin:0; padding:10px 4px; border:0; border-radius:0; background:transparent; font-size:16px; letter-spacing:.06em; -webkit-appearance:none; appearance:none; }
   .srch input:focus { border:0; outline:none; }
   .srch input::-webkit-search-cancel-button { display:none; }
-  .srch button { flex:none; width:48px; margin:0; padding:0; border-radius:0; transition:none; background:transparent no-repeat center / 26px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E"); }
-  .srch button.on { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); background-size:20px; }
-  #srRes { animation:none; margin-top:-18px; padding:14px 20px 18px; }
+  .srch button { flex:none; width:40px; height:40px; margin:0; padding:0; border-radius:0; transition:none; background:transparent no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222629' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E"); }
+  .srch button.on { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222629' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); background-size:18px; }
+  #srRes { margin-top:12px; }
   #srRes .srhd { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--sub); }
   #srRes .srgrp { display:block; margin:14px 0 0; padding-bottom:4px; border-bottom:1px solid var(--ink); font-size:12px; font-weight:500; letter-spacing:.2em; color:var(--sub); }
   .sritem { padding:10px 2px; border-bottom:1px solid #ececec; cursor:pointer; }
@@ -672,7 +674,20 @@
   .sritem .sub { font-size:12px; margin-top:2px; }
   .sritem .via { color:var(--acc); }
   .rqd.flash { background:#fef3c7; transition:background 1s; }
-  body.mob.tabs #v-clock:not([data-tab=home]) :is(#srBar, #srRes) { display:none; } /* スマホはTOPのタブだけ */
+  body.mob.tabs #v-clock:not([data-tab=home]) #srBar { display:none; } /* スマホはTOPのタブだけ */
+  /* PC はヘッダーのログイン名の左隣（2026-11-30 ユーザー指定）。ヘッダーのボタンと同じ白い下線。結果はヘッダーの下に開く */
+  header:has(#btnMenu.hidden) #srBar { display:none; } /* ログイン前は出さない */
+  #srBar.inhead { position:relative; width:260px; margin:0 6px 0 0; padding:0; background:transparent; animation:none; letter-spacing:normal; }
+  #srBar.inhead .srcap { display:none; }
+  #srBar.inhead .srrow { border-bottom-color:rgba(255,255,255,.4); }
+  #srBar.inhead input { color:#fff; font-size:12px; padding:4px 2px; letter-spacing:.2em; }
+  #srBar.inhead input::placeholder { color:rgba(255,255,255,.6); }
+  header #srBar.inhead #srBtn { width:26px; height:26px; padding:0; border:0; background:transparent no-repeat center / 15px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E"); }
+  header #srBar.inhead #srBtn.on { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); background-size:13px; }
+  #srBar.inhead #srRes { position:absolute; right:0; top:calc(100% + 23px); width:440px; max-height:calc(100vh - 110px); overflow-y:auto; margin:0; padding:14px 20px 18px;
+    background:#fff; color:var(--ink); text-align:left; letter-spacing:.06em; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  header #srRes button.ghost { border:0; padding:4px; font-size:13px; letter-spacing:.2em; color:var(--sub); }
+  @media (max-width:640px) { #srBar.inhead { width:140px; } #srBar.inhead #srRes { width:min(440px, calc(100vw - 24px)); right:-60px; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
@@ -776,7 +791,7 @@
         <div id="annual"></div>
       </aside>
      <div>
-      <div class="srch" id="srBar"><input type="search" id="srIn" placeholder="予定・業務・引き継ぎを検索" enterkeyhint="search" autocomplete="off" aria-label="全体を検索"><button type="button" id="srBtn" aria-label="検索"></button></div><div class="card hidden" id="srRes"></div><!-- 全体検索（2026-11-30） -->
+      <div class="card srch" id="srBar"><div class="srcap">SEARCH</div><div class="srrow"><input type="search" id="srIn" placeholder="予定・業務・引き継ぎを検索" enterkeyhint="search" autocomplete="off" aria-label="全体を検索"><button type="button" id="srBtn" aria-label="検索"></button></div><div class="hidden" id="srRes"></div></div><!-- 全体検索（2026-11-30） -->
       <div class="notice" id="deadline"></div>
       <div id="infos"></div>
       <div class="card hidden" id="pushBox"><!-- プッシュ通知（2026-11-04 Slackの代わり） -->
@@ -1981,6 +1996,7 @@ function srDraw() {
 }
 function srJump(el) {
   $('srRes').classList.add('hidden'); $('srIn').blur();
+  if (cur !== 'clock') view('clock'); // 管理・シフト希望などの画面からはTOPへ
   if (!el) { show('この項目は一覧から外れました（更新された可能性があります）', true); return; }
   mobShow(el); // スマホは入っているタブを開く
   const fold = el.closest('details'); if (fold) fold.open = true;
@@ -1998,6 +2014,8 @@ $('srIn').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); $('srIn').blur(); } // スマホのキーボードを閉じる（結果は残す）
 });
 $('srBtn').onclick = () => { if ($('srIn').value) srClear(); else $('srIn').focus(); }; // 虫めがね＝入力へ、×＝消す
+if (!MOB_TABS) { $('srBar').classList.add('inhead'); $('srBar').classList.remove('card'); $('who').before($('srBar')); } // PC はヘッダーのログイン名の左隣（2026-11-30）
+document.addEventListener('click', e => { if (!$('srBar').contains(e.target)) $('srRes').classList.add('hidden'); }); // 窓の外を押したら結果を閉じる
 
 // お知らせ（「確認」だけ）
 function notice(title, msg) {

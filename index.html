@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261201160715">
+<meta name="build" content="20261201161726">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -1588,10 +1588,10 @@ function view(v, fromMenu) {
     // 初期はシフトを作った月のうち一番新しい月（2026-11-30 ユーザー指定。12月が未作成なら11月。どれも未作成なら今月）＝loadAdmin('made')。以前は翌月・完了済みなら次の月（auto true。今は使っていない）
     // 2026-12-01 先月も選べるように（月が替わると実績確認で先月が見られなかった）
     const lastMonth = (([y, m]) => m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`)(me.thisMonth.split('-').map(Number));
-    const ms = [...new Set([reqMonths().open, me.nextMonth, me.thisMonth, lastMonth])].sort().reverse();
+    const ms = [...new Set([reqMonths().open, me.nextMonth, me.thisMonth, lastMonth])].sort(); // 古い月が上（2026-12-01 ユーザー指定で昇順に）
     $('ym').innerHTML = '';
     ms.forEach(m => $('ym').add(new Option(m.replace('-', '年') + '月', m)));
-    $('ym').value = ms[0];
+    $('ym').value = ms[ms.length - 1];
     let t = 'shift';
     try { t = localStorage.getItem('adminTab') || t; } catch (e) {}
     adminTab($('at-' + t) ? t : 'shift');

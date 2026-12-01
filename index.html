@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261201114047">
+<meta name="build" content="20261201160715">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -939,7 +939,7 @@
       <aside class="card task hidden" id="taskBox">
         <div class="head"><h3>個別業務 <span class="sub" id="taskCount"></span></h3>
           <span><button class="hbtn" data-box="reqdBox" onclick="toggleRequested()">依頼した</button><button class="hbtn" data-box="tasksDoneBox" onclick="toggleDone('tasks')">完了済み</button><button class="hbtn" data-box="tasksRmBox" onclick="toggleRemoved('tasks')">削除済み</button><button class="hbtn" id="tasksReload" onclick="reloadTasks()">更新</button></span></div>
-        <div class="donebox hidden" id="reqdBox"><b>依頼した個別業務</b><span class="sub" style="display:block;margin:2px 0 4px;font-size:12px">他の人に頼んだ分の進み具合（見るだけ。全員済んだ分は14日間表示）</span><div id="reqd"></div></div>
+        <div class="donebox hidden" id="reqdBox"><b>依頼した個別業務</b><span class="sub" style="display:block;margin:2px 0 4px;font-size:12px">他の人に頼んだ分の進み具合（全員済んだ分は14日間表示）</span><div id="reqd"></div></div>
         <div class="donebox hidden" id="tasksDoneBox"><b>完了済み（7日間）</b><div id="tasksDone"></div></div>
         <div class="donebox hidden" id="tasksRmBox"><b>削除済み（7日間）</b><div id="tasksRm"></div></div>
         <div id="tasks"></div>
@@ -1092,6 +1092,12 @@
         <div class="modal" style="max-height:85vh;overflow-y:auto">
           <strong><span class="newmark">NEW</span>新着の個別業務</strong>
           <div id="newList"></div>
+        </div>
+      </div>
+      <div class="overlay hidden" id="dnBox"><!-- 依頼した個別業務の完了のお知らせ（2026-12-01）。「確認」を押すと消える -->
+        <div class="modal" style="max-height:85vh;overflow-y:auto">
+          <strong>依頼した個別業務が完了しました</strong>
+          <div id="dnList"></div>
         </div>
       </div>
       <div class="overlay hidden" id="tkPicker" onclick="if (event.target === this) closeTk()">
@@ -1666,6 +1672,7 @@ function render(s) {
   $('addBox').classList.toggle('hidden', !showTasks()); // 業務追加（2026-11-04）
   drawNew(me.tasks || []);
   drawTasks(s.tasks);
+  drawDoneNotices(s.doneNotices); // 依頼した個別業務の完了のお知らせ（2026-12-01）
   if (annual) drawAnnual(annual);
   else {
     $('annual').innerHTML = '<p class="sub">読み込み中…</p>';
@@ -2098,6 +2105,7 @@ function drawRequested(list) {
       who.appendChild(c);
     });
     const nbx = document.createElement('div'); nbx.className = 'sub'; nbx.appendChild(noteButton(g.notes, () => openTaskNotes(g.id, 'reqd'))); // 進捗（2026-11-24）
+    if (g.open) { const eb = document.createElement('button'); eb.className = 'pp nt'; eb.textContent = '編集'; eb.onclick = () => openReqEdit(g); nbx.appendChild(eb); } // 依頼した内容を直す（2026-12-01）
     d.append(t, sub, who, nbx); $('reqd').appendChild(d);
   });
 }
@@ -2395,11 +2403,56 @@ function openTaskEdit(t) {
   }
   $('edBox').classList.remove('hidden');
 }
+/* 依頼した個別業務の編集（2026-12-01 ユーザー指定）：依頼した人が、まだ済んでいない担当者の分の内容・期日・開始日・担当を直す */
+function openReqEdit(g) {
+  edCur = g; edKind = 'reqd';
+  $('edNote').textContent = 'この依頼の内容を直します。まだ済んでいない担当者の分が、この内容になります。';
+  $('edText').value = g.text; $('edFrom').textContent = '';
+  edSetDate(g.due || '');
+  $('edStart').value = g.start || ''; edStartRange();
+  $('edStartNote').textContent = '開始日から期日まで、担当者の一覧の上の方に出ます。';
+  $('edDateNote').textContent = '担当者全員の期日がこの日になります。';
+  ['edRepWrap', 'edEveryWrap'].forEach(id => $(id).classList.add('hidden'));
+  $('edDateWrap').classList.remove('hidden');
+  const now = (g.openIds || []).map(Number);
+  $('edWho').innerHTML = '';
+  (me.taskPeople || []).forEach(p => {
+    const l = document.createElement('label'), c = document.createElement('input');
+    c.type = 'checkbox'; c.value = p.id; c.checked = now.includes(Number(p.id));
+    l.append(c, String(p.id) === String(auth.id) ? '自分' : p.name); $('edWho').appendChild(l);
+  });
+  $('edWhoWrap').classList.toggle('hidden', !(me.taskPeople || []).length);
+  $('edBox').classList.remove('hidden');
+}
+async function saveReqEdit(text, date) {
+  const a = edCur, today = ymd(new Date()), dateChanged = date !== (a.due || '');
+  if (!date) { alert('期日を選んでください'); return; }
+  if (dateChanged && date < today) { alert('過ぎた日付は選べません'); return; }
+  const start = $('edStart').value, startChanged = start !== (a.start || '');
+  if (start && start > date) { alert('開始日は期日より前の日を選んでください'); return; }
+  if (start && (startChanged || dateChanged) && start < monthBefore(date)) { alert(`開始日は期日の1か月前（${mdOf(monthBefore(date))}）までの日を選んでください`); return; }
+  const ids = edWhoIds();
+  if (ids && !ids.length) { alert('担当を1人以上選んでください'); return; }
+  const nameOf = id => String(id) === String(auth.id) ? '自分' : ((me.taskPeople || []).find(p => Number(p.id) === Number(id)) || {}).name || '';
+  const before = (a.openIds || []).map(Number);
+  const added = ids ? ids.filter(x => !before.includes(x)).map(nameOf) : [], dropped = ids ? before.filter(x => !ids.includes(x)).map(nameOf) : [];
+  if (text === a.text && !dateChanged && !startChanged && !ids) { $('edBox').classList.add('hidden'); return; }
+  if (dropped.length && !await ask(`${nbs(dropped)} を担当から外しますか？（7日間は戻せます）`)) return;
+  $('edBox').classList.add('hidden');
+  const what = [text !== a.text && '内容', dateChanged && '期日', startChanged && '開始日', ids && '担当'].filter(Boolean).join('・');
+  busy(true);
+  try {
+    await saveQueue;
+    const r = await call('editRequested', Object.assign({ id: a.id, text, due: date }, startChanged || dateChanged ? { start } : {}, ids ? { ids } : {}));
+    drawTasks(r.tasks); drawRequested(r.requested);
+    show(`${what}を直しました` + (added.length ? `（${nbs(added)} を担当に追加）` : '') + (dropped.length ? `（${nbs(dropped)} を担当から外しました）` : ''));
+  } finally { busy(false); }
+}
 /** 編集の窓で選んだ担当（変わっていなければ null） */
 function edWhoIds() {
   if ($('edWhoWrap').classList.contains('hidden')) return null;
   const ids = [...$('edWho').querySelectorAll('input:checked')].map(c => Number(c.value)).sort((a, b) => a - b);
-  const now = [Number(auth.id)].concat((edCur.mateIds || []).map(Number)).sort((a, b) => a - b);
+  const now = (edKind === 'reqd' ? (edCur.openIds || []).map(Number) : [Number(auth.id)].concat((edCur.mateIds || []).map(Number))).sort((a, b) => a - b);
   return JSON.stringify(ids) === JSON.stringify([...new Set(now)]) ? null : ids;
 }
 function openEdit(a) {
@@ -2425,6 +2478,7 @@ function openEdit(a) {
 async function saveEdit() {
   const text = cleanText($('edText').value), date = $('edDate').value; // 改行は残す（2026-11-25）
   if (!text) { alert('内容を入れてください'); return; }
+  if (edKind === 'reqd') return saveReqEdit(text, date); // 依頼した個別業務（2026-12-01）
   if (edKind === 'ho') { // 引き継ぎ（2026-11-18）：内容だけ。同じ引き継ぎの全員分
     $('edBox').classList.add('hidden');
     if (text === edCur.text) return;
@@ -3158,6 +3212,25 @@ function openNew() {
   });
   $('newBox').classList.remove('hidden');
 }
+/* 依頼した個別業務の完了のお知らせ（2026-12-01 ユーザー指定）：担当の人が完了したら、依頼した人の画面に窓を出す。「確認」を押すと消えるだけ */
+function drawDoneNotices(list) {
+  me.doneNotices = list || [];
+  if (!showTasks() || !me.doneNotices.length) { $('dnBox').classList.add('hidden'); return; }
+  $('dnList').innerHTML = '';
+  me.doneNotices.forEach(n => {
+    const div = document.createElement('div'); div.className = 'newitem';
+    const txt = document.createElement('div'); txt.className = 't' + (n.repeat ? ' rep' : ''); txt.append(linked(n.text));
+    const meta = document.createElement('div'); meta.className = 'sub';
+    meta.textContent = `${nb(n.who)}が完了（${n.at}）` + (n.by && n.by !== n.who ? `　※${nb(n.by)}がまとめて完了` : '') + (n.repeat ? '　※今回分' : '');
+    const b = document.createElement('button'); b.textContent = '確認'; b.onclick = () => seeDone(n.id);
+    div.append(txt, meta, b); $('dnList').appendChild(div);
+  });
+  $('dnBox').classList.remove('hidden');
+}
+async function seeDone(id) {
+  drawDoneNotices((me.doneNotices || []).filter(n => n.id !== id)); // 先に消して裏で記録
+  try { await call('seenDone', { id }); } catch (e) {}
+}
 async function seeNew(id) {
   me.tasks = (me.tasks || []).map(t => t.id === id ? Object.assign({}, t, { isNew: false }) : t);
   drawNew(me.tasks); // ほかにも新着が残っていれば窓はそのまま（残りだけ表示）、なくなれば閉じる
@@ -3191,10 +3264,12 @@ function refreshTasks(minGap) {
 }
 setInterval(() => refreshTasks(110 * 1000), 2 * 60 * 1000);
 // 新着の合図（Ver1.2）：10秒ごとに軽い問い合わせ（シートは読まない。2026-11-03 20秒→10秒）。頼まれた個別業務が増えていれば、すぐ読み直して新着の窓を出す
-let pulseT = null;
+let pulseT = null, pulseD = null;
 function pulse() {
   if (!showTasks() || !auth || stale || document.hidden) return;
   rawCall('pulse', auth).then(r => {
+    if (pulseD !== null && r.d && r.d !== pulseD) rawCall('doneNotices', auth).then(drawDoneNotices).catch(() => {}); // 依頼した個別業務が完了した（2026-12-01）
+    pulseD = r.d || '';
     if (pulseT !== null && r.t && r.t !== pulseT && !refreshTasks(0)) return; // 読み直せなかった時（入力中・別の画面など）は次の回にもう一度
     pulseT = r.t;
   }).catch(() => {});

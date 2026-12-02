@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="徳純院">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1e2533">
-<meta name="build" content="20261201161726">
+<meta name="build" content="20261202161139">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --sub:#6b7280; --pri:#2563eb; --ok:#059669; --ng:#dc2626; --warn:#d97706; --line:#e5e7eb; }
   * { box-sizing:border-box; }
@@ -1081,7 +1081,7 @@
       <div class="overlay hidden" id="dueBox" onclick="if (event.target === this) this.classList.add('hidden')">
         <div class="modal" style="max-height:85vh;overflow-y:auto">
           <strong>期日が来ている項目があります</strong>
-          <p class="sub" style="margin:6px 0">退勤前に「完了」にするか「延長」してください</p>
+          <p class="sub" style="margin:6px 0">退勤前に「完了」か「延長」をしてください。年間スケジュールは「確認した」でも退勤できます</p>
           <div id="dueList"></div>
           <button class="ghost" onclick="$('dueBox').classList.add('hidden')">閉じる</button>
         </div>
@@ -1425,8 +1425,21 @@ let dueMode = false; // 退勤前に期日の項目を片付けている最中�
 function dueItems() {
   const today = ymd(new Date());
   const tasks = (showTasks() ? me.tasks || [] : []).filter(t => !t.daily && t.due && t.due <= today).map(t => ({ kind: '個別業務', text: t.text, date: t.due, sel: taskSel(t.id) })); // 日常業務は入れない（2026-11-18 ユーザー指定）
-  const ann = (me.annual || []).filter(a => !a.event && a.left <= 0).map(a => ({ kind: '年間スケジュール', text: a.text, date: a.date, sel: `#annual [data-aid="${a.id}"]` }));
+  const ann = (me.annual || []).filter(a => !a.event && a.left <= 0 && !dueAcked(a.id)).map(a => ({ kind: '年間スケジュール', id: a.id, text: a.text, date: a.date, sel: `#annual [data-aid="${a.id}"]` })); // 「確認した」を押した分は今日は出さない（2026-12-02）
   return tasks.concat(ann);
+}
+/* 年間スケジュールは、期日が来ていても「確認した」を押せばその日は退勤してよい（2026-12-02 ユーザー指定：必ず完了させるのは実情に合わない）。
+   押した分は今日だけ端末に記録（localStorage dueAck:ID:日付）。翌日はまた知らせる。完了・延長するまで一覧の赤表示・タブの数字はそのまま */
+function dueAckKey() { return 'dueAck:' + (auth && auth.id) + ':' + ymd(new Date()); }
+function dueAckList() { try { return JSON.parse(localStorage.getItem(dueAckKey()) || '[]'); } catch (e) { return []; } }
+function dueAcked(id) { return dueAckList().includes(String(id)); }
+function dueAck(id) {
+  const list = dueAckList(); list.push(String(id));
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('dueAck:') && k !== dueAckKey()).forEach(k => localStorage.removeItem(k)); // 前の日の分は消す
+    localStorage.setItem(dueAckKey(), JSON.stringify(list));
+  } catch (e) {}
+  refreshDue();
 }
 function showDue() {
   const today = ymd(new Date());
@@ -1442,7 +1455,13 @@ function showDue() {
     const txt = document.createElement('div'); txt.className = 't'; txt.append(linked(x.text));
     const b = document.createElement('button'); b.textContent = 'この項目へ移動';
     b.onclick = () => { $('dueBox').classList.add('hidden'); jumpTo(x.sel); };
-    div.append(meta, txt, b); $('dueList').appendChild(div);
+    div.append(meta, txt, b);
+    if (x.kind === '年間スケジュール') { // 2026-12-02
+      const ok = document.createElement('button'); ok.className = 'ghost'; ok.textContent = '確認した';
+      ok.onclick = () => dueAck(x.id);
+      div.append(ok);
+    }
+    $('dueList').appendChild(div);
   });
   $('dueBox').classList.remove('hidden');
 }
